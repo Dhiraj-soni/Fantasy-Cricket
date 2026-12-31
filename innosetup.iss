@@ -5,7 +5,7 @@
 #define MyAppName "Fantasy Cricket"
 #define MyAppVersion "1.0"
 #define MyAppPublisher "Dhiraj Kumar"
-#define MyAppURL "https://www.example.com/"
+#define MyAppURL "https://github.com/"
 #define MyAppExeName "Fantasy Cricket.exe"
 
 
@@ -36,9 +36,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 ; Uncomment the following line to run in non administrative install mode (install for current user only).
 ;PrivilegesRequired=lowest
-OutputDir=C:\Users\DELL\pythonProjects\Release\Setup
+OutputDir=Release\Setup
 OutputBaseFilename=FantasyCricketSetup
-SetupIconFile=C:\Users\DELL\pythonProjects\icon.ico
+SetupIconFile=icon.ico
 SolidCompression=yes
 WizardStyle=modern dynamic
 
@@ -48,12 +48,12 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 [Files]
-Source: "C:\Users\DELL\pythonProjects\dist\Fantasy Cricket\*"; \
+Source: "dist\Fantasy Cricket\*"; \
     DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-Source: "C:\Users\DELL\pythonProjects\icon\*"; DestDir: "{app}\icon"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "icon\*"; DestDir: "{app}\icon"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; NOTE: Don't use "Flags: ignoreversion" on any shared system files Registry]
+; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

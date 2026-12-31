@@ -2,11 +2,12 @@ import sqlite3
 
 conn = sqlite3.connect("cricket.db")
 cur = conn.cursor()
+cur.execute("PRAGMA foreign_keys = ON")
 
 # Stats table
 cur.execute("""
 CREATE TABLE IF NOT EXISTS stats(
-player TEXT,
+player TEXT PRIMARY KEY,
 matches INTEGER,
 runs INTEGER,
 hundreds INTEGER,
@@ -19,7 +20,7 @@ ctg TEXT
 # Match table
 cur.execute("""
 CREATE TABLE IF NOT EXISTS match(
-player TEXT,
+player TEXT PRIMARY KEY,
 scored INTEGER,
 faced INTEGER,
 fours INTEGER,
@@ -30,14 +31,15 @@ givenruns INTEGER,
 wickets INTEGER,
 catches INTEGER,
 stumping INTEGER,
-runout INTEGER
+runout INTEGER,
+FOREIGN KEY(player) REFERENCES stats(player)
 )
 """)
 
 # Teams table
 cur.execute("""
 CREATE TABLE IF NOT EXISTS teams(
-name TEXT,
+name TEXT PRIMARY KEY,
 players TEXT,
 value REAL,
 points INTEGER

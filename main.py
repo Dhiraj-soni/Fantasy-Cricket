@@ -1,74 +1,43 @@
+import csv
 import sqlite3
 import sys
-import os
-import shutil
-from PyQt5.QtWidgets import QSplashScreen
-from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QPixmap, QColor, QIcon 
-from analysis import DataAnalysisWindow
-import csv
-from PyQt5.QtWidgets import QFileDialog
-from PyQt5.QtGui import QFont, QColor, QIcon
-from PyQt5.QtCore import Qt
-from PyQt5.QtCore import QSize
-from PyQt5.QtGui import QPixmap
+
+from PyQt5.QtCore import QSize, Qt, QTimer
+from PyQt5.QtGui import QColor, QFont, QIcon, QPixmap
 from PyQt5.QtWidgets import (
+    QAction,
     QApplication,
-    QMainWindow,
-    QLabel,
-    QListWidget,
-    QPushButton,
-    QLineEdit,
-    QRadioButton,
-    QMessageBox,
+    QDialog,
+    QFileDialog,
     QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QRadioButton,
+    QSplashScreen,
+    QStyle,
     QTableWidget,
     QTableWidgetItem,
-    QAction,
-    QDialog,
-    QHBoxLayout,
     QVBoxLayout,
-    QHeaderView,
-    QStyle,
+    QWidget,
 )
-def get_database_path():
-    app_data = os.getenv("LOCALAPPDATA")
-    data_folder = os.path.join(app_data, "FantasyCricket")
 
-    os.makedirs(data_folder, exist_ok=True)
+from analysis import DataAnalysisWindow
+from utils import get_database_path, resource_path
 
-    user_db = os.path.join(data_folder, "cricket.db")
 
-    if not os.path.exists(user_db):
-
-        if getattr(sys, "frozen", False):
-            base_path = sys._MEIPASS
-        else:
-            base_path = os.path.dirname(os.path.abspath(__file__))
-
-        bundled_db = os.path.join(base_path, "cricket.db")
-
-        shutil.copy2(bundled_db, user_db)
-
-    return user_db
-
-def resource_path(relative_path):
-    if getattr(sys, "frozen", False):
-        base_path = os.path.dirname(sys.executable)
-    else:
-        base_path = os.path.dirname(os.path.abspath(__file__))
-
-    return os.path.join(base_path, relative_path)
 class FantasyCricket(QMainWindow):
     def __init__(self):
         super().__init__()
 
-    # -----------------------------
-    # Database
-    # -----------------------------
-        import os
-        import sqlite3
-
+        # -----------------------------
+        # Database
+        # -----------------------------
         DB_PATH = get_database_path()
 
         self.conn = sqlite3.connect(DB_PATH)
@@ -84,8 +53,11 @@ class FantasyCricket(QMainWindow):
         # Main Window
         # -----------------------------
         self.setWindowTitle("Fantasy Cricket Team Builder")
-        self.setGeometry(200, 100, 900, 720)
+        self.setGeometry(150, 60, 1020, 745)
+        self.setMinimumSize(1020, 745)
         self.setWindowIcon(QIcon(resource_path("icon.ico")))
+        self.central = QWidget(self)
+        self.setCentralWidget(self.central)
         self.setStyleSheet("""
         QMainWindow{
             background-color:#F4F6F8;
@@ -197,33 +169,34 @@ class FantasyCricket(QMainWindow):
         # -----------------------------
         # Main Title
         # -----------------------------
-        self.lblTitle = QLabel("🏏 Fantasy Cricket Team Builder", self)
-        self.lblTitle.setGeometry(230, 10, 500, 40)
+        self.lblTitle = QLabel("🏏 Fantasy Cricket Team Builder", self.central)
+        self.lblTitle.setGeometry(20, 10, 980, 36)
+        self.lblTitle.setAlignment(Qt.AlignCenter)
         self.lblTitle.setFont(title_font)
         self.lblTitle.setStyleSheet("color:#0D47A1;")
 
         # -----------------------------
         # Team Information Box
         # -----------------------------
-        self.teamBox = QGroupBox("Team Information", self)
-        self.teamBox.setGeometry(20, 60, 340, 80)
+        self.teamBox = QGroupBox("Team Information", self.central)
+        self.teamBox.setGeometry(20, 55, 630, 75)
 
         self.lblTeam = QLabel("Team Name", self.teamBox)
-        self.lblTeam.setGeometry(15, 32, 90, 25)
+        self.lblTeam.setGeometry(15, 30, 125, 26)
         self.lblTeam.setFont(heading_font)
 
         self.txtTeam = QLineEdit(self.teamBox)
-        self.txtTeam.setGeometry(110, 30, 200, 28)
+        self.txtTeam.setGeometry(145, 28, 300, 30)
         self.txtTeam.setFont(normal_font)
         self.txtTeam.setPlaceholderText("Enter Team Name")
 # -----------------------------
 # Available Players Box
 # -----------------------------
-        self.availableBox = QGroupBox("Available Players", self)
-        self.availableBox.setGeometry(20, 160, 280, 450)
+        self.availableBox = QGroupBox("Available Players", self.central)
+        self.availableBox.setGeometry(20, 145, 275, 445)
 
         self.listAvailable = QListWidget(self.availableBox)
-        self.listAvailable.setGeometry(10, 30, 260, 410)
+        self.listAvailable.setGeometry(10, 28, 255, 405)
         self.listAvailable.setFont(normal_font)
         self.listAvailable.setSpacing(3)
         self.listAvailable.setAlternatingRowColors(True)
@@ -231,11 +204,11 @@ class FantasyCricket(QMainWindow):
         # -----------------------------
         # Selected Players Box
         # -----------------------------
-        self.selectedBox = QGroupBox("Selected Team", self)
-        self.selectedBox.setGeometry(370, 160, 280, 450)
+        self.selectedBox = QGroupBox("Selected Team", self.central)
+        self.selectedBox.setGeometry(375, 145, 275, 445)
 
         self.listSelected = QListWidget(self.selectedBox)
-        self.listSelected.setGeometry(10, 30, 260, 410)
+        self.listSelected.setGeometry(10, 28, 255, 405)
         self.listSelected.setFont(normal_font)
         self.listSelected.setSpacing(3)
         self.listSelected.setAlternatingRowColors(True)
@@ -243,130 +216,108 @@ class FantasyCricket(QMainWindow):
         # -----------------------------
         # Move Buttons
         # -----------------------------
-        self.btnAdd = QPushButton(">>", self)
-        self.btnAdd.setGeometry(315, 280, 40, 35)
+        self.btnAdd = QPushButton(">>", self.central)
+        self.btnAdd.setGeometry(305, 310, 60, 36)
 
-        self.btnRemove = QPushButton("<<", self)
-        self.btnRemove.setGeometry(315, 340, 40, 35)
+        self.btnRemove = QPushButton("<<", self.central)
+        self.btnRemove.setGeometry(305, 360, 60, 36)
 
         # -----------------------------
         # Category Box
         # -----------------------------
-        self.categoryBox = QGroupBox("Category", self)
-        self.categoryBox.setGeometry(680, 60, 130, 180)
+        self.categoryBox = QGroupBox("Category", self.central)
+        self.categoryBox.setGeometry(675, 55, 110, 165)
 
         self.rbBAT = QRadioButton("BAT", self.categoryBox)
-        self.rbBAT.setGeometry(20, 30, 80, 25)
+        self.rbBAT.setGeometry(15, 28, 85, 25)
         self.rbBAT.setFont(heading_font)
 
         self.rbBWL = QRadioButton("BWL", self.categoryBox)
-        self.rbBWL.setGeometry(20, 60, 80, 25)
+        self.rbBWL.setGeometry(15, 60, 85, 25)
         self.rbBWL.setFont(heading_font)
 
         self.rbAR = QRadioButton("AR", self.categoryBox)
-        self.rbAR.setGeometry(20, 90, 80, 25)
+        self.rbAR.setGeometry(15, 92, 85, 25)
         self.rbAR.setFont(heading_font)
 
         self.rbWK = QRadioButton("WK", self.categoryBox)
-        self.rbWK.setGeometry(20, 120, 80, 25)
+        self.rbWK.setGeometry(15, 124, 85, 25)
         self.rbWK.setFont(heading_font)
 
         # -----------------------------
         # Statistics Box
         # -----------------------------
-        self.statsBox = QGroupBox("Team Statistics", self)
-        self.statsBox.setGeometry(780, 60, 180, 180)
+        self.statsBox = QGroupBox("Team Statistics", self.central)
+        self.statsBox.setGeometry(795, 55, 205, 165)
 
-        self.lblPoints = QLabel(f"Points Left : {self.points_left}", self.statsBox)
-        self.lblPoints.setGeometry(10, 30, 160, 25)
+        self.lblPoints = QLabel(f"Points Left : {self.points_left:g}", self.statsBox)
+        self.lblPoints.setGeometry(12, 35, 185, 28)
         self.lblPoints.setFont(normal_font)
 
         self.lblPlayers = QLabel(f"Players Left : {self.players_left}", self.statsBox)
-        self.lblPlayers.setGeometry(10, 70, 160, 25)
+        self.lblPlayers.setGeometry(12, 75, 185, 28)
         self.lblPlayers.setFont(normal_font)
 
         self.lblScore = QLabel("Score : 0", self.statsBox)
-        self.lblScore.setGeometry(10, 110, 160, 25)
+        self.lblScore.setGeometry(12, 115, 185, 28)
         self.lblScore.setFont(normal_font)
 # -----------------------------
 # Action Buttons
 # -----------------------------
-        self.btnSave = QPushButton(self)
-        self.btnSave.setGeometry(680, 270, 135, 42)
-        icon = QIcon("icon/save.png")
-        pixmap = QPixmap("icon/save.png")
+        self.btnSave = QPushButton(" Save Team", self.central)
+        self.btnSave.setGeometry(675, 235, 157, 42)
 
-        self.btnSave.setIcon(icon)
-        self.btnSave.setIconSize(QSize(32,32))
+        self.btnOpen = QPushButton("Open Team", self.central)
+        self.btnOpen.setGeometry(843, 235, 157, 42)
 
-        self.btnOpen = QPushButton("Open Team", self)
-        self.btnOpen.setGeometry(825, 270, 135, 42)
+        self.btnUpdate = QPushButton("Update Team", self.central)
+        self.btnUpdate.setGeometry(675, 287, 157, 42)
 
+        self.btnDelete = QPushButton("Delete Team", self.central)
+        self.btnDelete.setGeometry(843, 287, 157, 42)
 
-        self.btnUpdate = QPushButton("Update Team", self)
-        self.btnUpdate.setGeometry(680, 325, 135, 42)
+        self.btnScore = QPushButton("Calculate Score", self.central)
+        self.btnScore.setGeometry(675, 339, 325, 42)
 
-
-        self.btnDelete = QPushButton("Delete Team", self)
-        self.btnDelete.setGeometry(825, 325, 135, 42)
-
-
-        self.btnScore = QPushButton("Calculate Score", self)
-        self.btnScore.setGeometry(680, 380, 280, 42)
-
-        self.btnReset = QPushButton("New Team", self)
-        self.btnReset.setGeometry(680, 485, 280, 42)
-
-        self.btnLeaderboard = QPushButton("Leaderboard", self)
-        self.btnLeaderboard.setGeometry(680, 430, 280, 42)
+        self.btnLeaderboard = QPushButton("Leaderboard", self.central)
+        self.btnLeaderboard.setGeometry(675, 391, 325, 42)
         self.btnLeaderboard.clicked.connect(self.show_leaderboard)
-        self.btnAbout = QPushButton("About", self)
-        self.btnAbout.setGeometry(680, 540, 135, 42)
 
-        self.btnAnalysis = QPushButton("📊 Analysis", self)
-        self.btnAnalysis.setGeometry(825, 540, 135, 42)
+        self.btnReset = QPushButton("New Team", self.central)
+        self.btnReset.setGeometry(675, 443, 325, 42)
 
-        self.btnAnalysis.clicked.connect(self.open_analysis)
-       
-        blue_button = """
-        QPushButton{
-            background-color:#007BFF;
-            color:white;
-            ...
-        }
-        """
-        self.btnAbout.setStyleSheet(blue_button)
+        self.btnAbout = QPushButton("About", self.central)
+        self.btnAbout.setGeometry(675, 495, 157, 42)
         self.btnAbout.clicked.connect(self.show_about)
-        self.btnAdd.setIcon(QIcon("icon/add.png"))
-        self.btnRemove.setIcon(QIcon("icon/remove.png"))
 
-        self.btnSave.setText(" Save Team")
-        self.btnSave.setIcon(QIcon("icon/save.png"))
-        self.btnSave.setIconSize(QSize(20, 20))
-        self.btnOpen.setIcon(QIcon("icon/open.png"))
+        self.btnAnalysis = QPushButton("📊 Analysis", self.central)
+        self.btnAnalysis.setGeometry(843, 495, 157, 42)
+        self.btnAnalysis.clicked.connect(self.open_analysis)
 
-        self.btnUpdate.setIcon(QIcon("icon/update.png"))
-        self.btnDelete.setIcon(QIcon("icon/delete.png"))
-
-        self.btnScore.setIcon(QIcon("icon/score.png"))
-        self.btnReset.setIcon(QIcon("icon/new.png"))
-
-        self.btnLeaderboard.setIcon(QIcon("icon/leaderboard.png"))
+        self.btnAdd.setIcon(QIcon(resource_path("icon/add.png")))
+        self.btnRemove.setIcon(QIcon(resource_path("icon/remove.png")))
+        self.btnSave.setIcon(QIcon(resource_path("icon/save.png")))
+        self.btnOpen.setIcon(QIcon(resource_path("icon/open.png")))
+        self.btnUpdate.setIcon(QIcon(resource_path("icon/update.png")))
+        self.btnDelete.setIcon(QIcon(resource_path("icon/delete.png")))
+        self.btnScore.setIcon(QIcon(resource_path("icon/score.png")))
+        self.btnReset.setIcon(QIcon(resource_path("icon/new.png")))
+        self.btnLeaderboard.setIcon(QIcon(resource_path("icon/leaderboard.png")))
         self.btnAbout.setIcon(QIcon(resource_path("icon/about.png")))
-        self.btnAdd.setIconSize(QSize(20,20))
-        self.btnRemove.setIconSize(QSize(20,20))
 
-        
-        self.btnOpen.setIconSize(QSize(20,20))
-
-        self.btnUpdate.setIconSize(QSize(20,20))
-        self.btnDelete.setIconSize(QSize(20,20))
-
-        self.btnScore.setIconSize(QSize(20,20))
-        self.btnReset.setIconSize(QSize(20,20))
-
-        self.btnLeaderboard.setIconSize(QSize(20,20))
-        self.btnAbout.setIconSize(QSize(20,20))
+        for btn in (
+            self.btnAdd,
+            self.btnRemove,
+            self.btnSave,
+            self.btnOpen,
+            self.btnUpdate,
+            self.btnDelete,
+            self.btnScore,
+            self.btnReset,
+            self.btnLeaderboard,
+            self.btnAbout,
+        ):
+            btn.setIconSize(QSize(20, 20))
         self.btnAdd.setToolTip("Add selected player to your team")
         self.btnRemove.setToolTip("Remove selected player from your team")
 
@@ -448,8 +399,8 @@ class FantasyCricket(QMainWindow):
             background-color:#5A6268;
         }
         """
-        self.btnTheme = QPushButton("🌙 Dark Mode", self)
-        self.btnTheme.setGeometry(680, 595, 280, 40)
+        self.btnTheme = QPushButton("🌙 Dark Mode", self.central)
+        self.btnTheme.setGeometry(675, 547, 325, 42)
         self.btnTheme.setFont(button_font)
         self.btnTheme.setStyleSheet(gray_button)
 
@@ -469,9 +420,6 @@ class FantasyCricket(QMainWindow):
         self.btnLeaderboard.setStyleSheet(blue_button)
         self.btnAbout.setStyleSheet(blue_button)
         self.btnAnalysis.setStyleSheet(blue_button)
-        self.btnAbout.setIcon(QIcon("icon/about.png"))
-        self.btnAbout.setIconSize(QSize(20,20))
-        self.btnAnalysis.setIconSize(QSize(20,20))
         # Apply button font
         self.btnAdd.setFont(button_font)
         self.btnRemove.setFont(button_font)
@@ -487,6 +435,7 @@ class FantasyCricket(QMainWindow):
 
         self.btnLeaderboard.setFont(button_font)
         self.btnAbout.setFont(button_font)
+        self.btnAnalysis.setFont(button_font)
 
         # -----------------------------
         # Signal Connections
@@ -514,25 +463,14 @@ class FantasyCricket(QMainWindow):
 # Player Information Box
 # -----------------------------
     
-        self.infoBox = QGroupBox("Player Information", self)
-        self.infoBox.setGeometry(20, 610, 940, 80)
+        self.infoBox = QGroupBox("Player Information", self.central)
+        self.infoBox.setGeometry(20, 602, 980, 82)
 
         self.lblInfo = QLabel(self.infoBox)
-        self.lblInfo.setGeometry(10, 20, 920, 50)
+        self.lblInfo.setGeometry(12, 24, 956, 46)
         self.lblInfo.setWordWrap(True)
-        self.lblInfo.setFont(QFont("Arial", 11))
-
-        self.lblInfo.setStyleSheet("""
-        QLabel{
-            background:white;
-            border:1px solid #BDBDBD;
-            border-radius:8px;
-            padding:8px;
-            color:#0D47A1;
-            font-size:12pt;
-            font-weight:bold;
-        }
-        """)
+        self.lblInfo.setFont(QFont("Arial", 10))
+        self._apply_info_style()
 
         self.lblInfo.setText("Select a player to view details.")
         # -----------------------------
@@ -545,12 +483,57 @@ class FantasyCricket(QMainWindow):
         # -----------------------------
         self.rbBAT.setChecked(True)
         self.load_players("BAT")
+
+    def _apply_info_style(self):
+        if self.dark_mode:
+            self.lblInfo.setStyleSheet("""
+            QLabel{
+                background:#2E2E2E;
+                border:1px solid #666666;
+                border-radius:8px;
+                padding:8px;
+                color:#90CAF9;
+                font-size:10pt;
+                font-weight:bold;
+            }
+            """)
+        else:
+            self.lblInfo.setStyleSheet("""
+            QLabel{
+                background:white;
+                border:1px solid #BDBDBD;
+                border-radius:8px;
+                padding:8px;
+                color:#0D47A1;
+                font-size:10pt;
+                font-weight:bold;
+            }
+            """)
+
+    def _current_category(self):
+        if self.rbBAT.isChecked():
+            return "BAT"
+        if self.rbBWL.isChecked():
+            return "BWL"
+        if self.rbAR.isChecked():
+            return "AR"
+        if self.rbWK.isChecked():
+            return "WK"
+        return None
+
+    def _selected_players(self):
+        return [
+            self.listSelected.item(i).text()
+            for i in range(self.listSelected.count())
+        ]
+
     # -----------------------------
     # Load Players by Category
     # -----------------------------
     def load_players(self, category):
 
         self.listAvailable.clear()
+        already_selected = set(self._selected_players())
 
         self.cursor.execute(
             "SELECT player FROM stats WHERE ctg=?",
@@ -559,8 +542,9 @@ class FantasyCricket(QMainWindow):
 
         players = self.cursor.fetchall()
 
-        for player in players:
-            self.listAvailable.addItem(player[0])
+        for (player,) in players:
+            if player not in already_selected:
+                self.listAvailable.addItem(player)
     def show_player_info(self, item):
 
         player = item.text()
@@ -587,17 +571,7 @@ class FantasyCricket(QMainWindow):
             f"📌 <b>Category:</b> {category} &nbsp;&nbsp;&nbsp;&nbsp;"
             f"💰 <b>Value:</b> {value} Points"
         )
-        self.lblInfo.setStyleSheet("""
-        QLabel{
-            background:white;
-            border:1px solid #BDBDBD;
-            border-radius:8px;
-            padding:10px;
-            color:#0D47A1;
-            font-size:8pt;
-            font-weight:bold;
-        }
-        """)
+        self._apply_info_style()
     # -----------------------------
     # Add Player
     # -----------------------------
@@ -652,7 +626,7 @@ class FantasyCricket(QMainWindow):
         self.players_left -= 1
 
         self.lblPoints.setText(
-            f"Points Left : {self.points_left}"
+            f"Points Left : {self.points_left:g}"
         )
 
         self.lblPlayers.setText(
@@ -682,8 +656,8 @@ class FantasyCricket(QMainWindow):
         player = item.text()
 
         self.cursor.execute(
-        "SELECT value FROM stats WHERE player=?",
-         (player,)
+            "SELECT value, ctg FROM stats WHERE player=?",
+            (player,)
         )
 
         result = self.cursor.fetchone()
@@ -691,20 +665,21 @@ class FantasyCricket(QMainWindow):
         if result is None:
             return
 
-        value = result[0]
+        value, category = result
 
         self.points_left += value
         self.players_left += 1
 
         self.lblPoints.setText(
-            f"Points Left : {self.points_left}"
+            f"Points Left : {self.points_left:g}"
         )
 
         self.lblPlayers.setText(
             f"Players Left : {self.players_left}"
         )
 
-        self.listAvailable.addItem(player)
+        if self._current_category() == category:
+            self.listAvailable.addItem(player)
 
         row = self.listSelected.row(item)
         self.listSelected.takeItem(row)
@@ -845,24 +820,10 @@ class FantasyCricket(QMainWindow):
             "Success",
             "Team Saved Successfully!"
         )
-    def resource_path(relative_path):
-        if getattr(sys, "frozen", False):
-            base_path = os.path.dirname(sys.executable)
-        else:
-            base_path = os.path.dirname(os.path.abspath(__file__))
-
-        return os.path.join(base_path, relative_path)    
-    # -----------------------------
-    # Calculate Score
-    # -----------------------------
-    def calculate_score(self):
-
+    def _compute_score(self, players):
         score = 0
 
-        for i in range(self.listSelected.count()):
-
-            player = self.listSelected.item(i).text()
-
+        for player in players:
             self.cursor.execute(
                 """
                 SELECT
@@ -902,6 +863,16 @@ class FantasyCricket(QMainWindow):
             score += stumping * 10
             score += runout * 10
 
+        return score
+
+    # -----------------------------
+    # Calculate Score
+    # -----------------------------
+    def calculate_score(self):
+
+        players = self._selected_players()
+        score = self._compute_score(players)
+
         self.lblScore.setText(
             f"Score : {score}"
         )
@@ -909,10 +880,20 @@ class FantasyCricket(QMainWindow):
 
         if team_name:
             self.cursor.execute(
-                "UPDATE teams SET points=? WHERE name=?",
-                (score, team_name)
+                "SELECT players FROM teams WHERE name=?",
+                (team_name,)
             )
-            self.conn.commit()
+            saved = self.cursor.fetchone()
+            if saved is not None:
+                saved_players = [
+                    p.strip() for p in saved[0].split(",") if p.strip()
+                ]
+                if saved_players == players:
+                    self.cursor.execute(
+                        "UPDATE teams SET points=? WHERE name=?",
+                        (score, team_name)
+                    )
+                    self.conn.commit()
     def open_team(self):
 
         team_name = self.txtTeam.text().strip()
@@ -946,12 +927,12 @@ class FantasyCricket(QMainWindow):
 
         self.listSelected.clear()
 
-        players = players_string.split(",")
+        players = [p.strip() for p in players_string.split(",") if p.strip()]
 
         self.players_left = 11 - len(players)
 
         self.lblPoints.setText(
-            f"Points Left : {self.points_left}"
+            f"Points Left : {self.points_left:g}"
         )
 
         self.lblPlayers.setText(
@@ -962,41 +943,14 @@ class FantasyCricket(QMainWindow):
             f"Score : {score}"
         )
 
-        self.listAvailable.clear()
-
-        if self.rbBAT.isChecked():
-            self.load_players("BAT")
-
-        elif self.rbBWL.isChecked():
-            self.load_players("BWL")
-
-        elif self.rbAR.isChecked():
-            self.load_players("AR")
-
-        elif self.rbWK.isChecked():
-            self.load_players("WK")
-
-        # --------------------------------
-        # Load saved players
-        # --------------------------------
-
         for player in players:
-
-            player = player.strip()
-
-            if player == "":
-                continue
-
             self.listSelected.addItem(player)
 
-            items = self.listAvailable.findItems(
-                player,
-                Qt.MatchExactly
-            )
-
-            if items:
-                row = self.listAvailable.row(items[0])
-                self.listAvailable.takeItem(row)
+        current_cat = self._current_category()
+        if current_cat:
+            self.load_players(current_cat)
+        else:
+            self.listAvailable.clear()
 
         QMessageBox.information(
             self,
@@ -1052,10 +1006,17 @@ class FantasyCricket(QMainWindow):
             "Team deleted successfully!"
         )
 
-    # Clear the GUI
+    # Reset the GUI
         self.txtTeam.clear()
         self.listSelected.clear()
+        self.points_left = 1500
+        self.players_left = 11
+        self.lblPoints.setText(f"Points Left : {self.points_left}")
+        self.lblPlayers.setText(f"Players Left : {self.players_left}")
         self.lblScore.setText("Score : 0")
+        current_cat = self._current_category()
+        if current_cat:
+            self.load_players(current_cat)
     def update_team(self):
 
         team_name = self.txtTeam.text().strip()
@@ -1080,13 +1041,8 @@ class FantasyCricket(QMainWindow):
         if not self.validate_team():
             return
 
-        players = []
-
-        for i in range(self.listSelected.count()):
-            players.append(
-                self.listSelected.item(i).text()
-            )
-            players_string = ",".join(players)
+        players = self._selected_players()
+        players_string = ",".join(players)
 
     # Check whether the team exists
         self.cursor.execute(
@@ -1103,48 +1059,7 @@ class FantasyCricket(QMainWindow):
             return
 
     # Calculate score again before updating
-        score = 0
-
-        for player in players:
-
-            self.cursor.execute(
-                """
-                SELECT
-                    scored,
-                    fours,
-                    sixes,
-                    wickets,
-                    catches,
-                    stumping,
-                    runout
-                FROM match
-                WHERE player=?
-                """,
-                (player,)
-            )
-
-            data = self.cursor.fetchone()
-
-            if data is None:
-                continue
-
-            (
-                scored,
-                fours,
-                sixes,
-                wickets,
-                catches,
-                stumping,
-                runout
-            ) = data
-
-            score += scored
-            score += fours
-            score += sixes * 2
-            score += wickets * 10
-            score += catches * 10
-            score += stumping * 10
-            score += runout * 10
+        score = self._compute_score(players)
 
     # Update database
         self.cursor.execute(
@@ -1222,28 +1137,73 @@ class FantasyCricket(QMainWindow):
         search_layout.addWidget(search_label)
         search_layout.addWidget(search_box)
         dialog.setWindowTitle("🏆 Fantasy Cricket Leaderboard")
+        dialog.setWindowIcon(QIcon(resource_path("icon.ico")))
         dialog.resize(700, 500)
+
+        if self.dark_mode:
+            dialog.setStyleSheet("""
+            QDialog{
+                background-color:#2B2B2B;
+            }
+            QLabel{
+                color:white;
+            }
+            QLineEdit{
+                background-color:#2E2E2E;
+                color:white;
+                border:1px solid gray;
+                padding:4px;
+            }
+            """)
+        else:
+            dialog.setStyleSheet("""
+            QDialog{
+                background-color:#F4F6F8;
+            }
+            QLabel{
+                color:#212121;
+            }
+            """)
 
         layout = QVBoxLayout()
         layout.addLayout(search_layout)
 
         table = QTableWidget()
-        table.setStyleSheet("""
-        QTableWidget{
-            background-color:white;
-            alternate-background-color:#F5F5F5;
-            gridline-color:#D3D3D3;
-            font-size:11px;
-        }
+        if self.dark_mode:
+            table.setStyleSheet("""
+            QTableWidget{
+                background-color:#2E2E2E;
+                alternate-background-color:#3A3A3A;
+                color:white;
+                gridline-color:#555555;
+                font-size:11px;
+            }
 
-        QHeaderView::section{
-            background-color:#1976D2;
-            color:white;
-            font-weight:bold;
-            padding:6px;
-            border:1px solid #1565C0;
-        }
-        """)
+            QHeaderView::section{
+                background-color:#1976D2;
+                color:white;
+                font-weight:bold;
+                padding:6px;
+                border:1px solid #1565C0;
+            }
+            """)
+        else:
+            table.setStyleSheet("""
+            QTableWidget{
+                background-color:white;
+                alternate-background-color:#F5F5F5;
+                gridline-color:#D3D3D3;
+                font-size:11px;
+            }
+
+            QHeaderView::section{
+                background-color:#1976D2;
+                color:white;
+                font-weight:bold;
+                padding:6px;
+                border:1px solid #1565C0;
+            }
+            """)
         table.setMinimumHeight(350)
         table.setMinimumWidth(450)
 
@@ -1264,9 +1224,6 @@ class FantasyCricket(QMainWindow):
             "Team Name",
             "Score"
         ])
-        # Auto-size columns
-        table.resizeColumnsToContents()
-        table.resizeRowsToContents()
 
         # Stretch last column
         table.horizontalHeader().setStretchLastSection(True)
@@ -1306,6 +1263,9 @@ class FantasyCricket(QMainWindow):
                 rank_item.setBackground(color)
                 name_item.setBackground(color)
                 score_item.setBackground(color)
+                rank_item.setForeground(QColor(0, 0, 0))
+                name_item.setForeground(QColor(0, 0, 0))
+                score_item.setForeground(QColor(0, 0, 0))
 
                 bold_font = QFont()
                 bold_font.setBold(True)
@@ -1317,6 +1277,9 @@ class FantasyCricket(QMainWindow):
             table.setItem(row, 0, rank_item)
             table.setItem(row, 1, name_item)
             table.setItem(row, 2, score_item)
+
+        table.resizeColumnsToContents()
+        table.resizeRowsToContents()
         layout.addWidget(table)
         def search_team():
             text = search_box.text().strip().lower()
@@ -1360,7 +1323,7 @@ class FantasyCricket(QMainWindow):
 
         dialog.setLayout(layout)
 
-        dialog.exec_()
+        dialog.exec()
     def export_csv(self):
 
         # Ask where to save
@@ -1440,12 +1403,22 @@ class FantasyCricket(QMainWindow):
         if not self.dark_mode:
 
             self.setStyleSheet("""
-            QMainWindow{
+            QMainWindow, QWidget{
                 background-color:#2B2B2B;
             }
 
-            QLabel{
+            QLabel, QRadioButton{
                 color:white;
+                background-color:transparent;
+            }
+
+            QMenuBar, QMenu, QStatusBar{
+                background-color:#232323;
+                color:white;
+            }
+
+            QMenu::item:selected{
+                background-color:#1976D2;
             }
 
             QGroupBox{
@@ -1453,6 +1426,11 @@ class FantasyCricket(QMainWindow):
                 border:2px solid gray;
                 border-radius:8px;
                 margin-top:12px;
+            }
+            QGroupBox::title{
+                subcontrol-origin: margin;
+                left:12px;
+                padding:0 5px;
             }
             QListWidget,
             QLineEdit,
@@ -1466,9 +1444,9 @@ class FantasyCricket(QMainWindow):
                 alternate-background-color:#3A3A3A;
                 selection-background-color:#1976D2;
                 selection-color:white;
-            }"""
-            )
+            }""")
 
+            self.lblTitle.setStyleSheet("color:#90CAF9; background-color:transparent;")
             self.btnTheme.setText("☀ Light Mode")
             self.dark_mode = True
 
@@ -1494,8 +1472,11 @@ class FantasyCricket(QMainWindow):
             }
             """)
 
+            self.lblTitle.setStyleSheet("color:#0D47A1;")
             self.btnTheme.setText("🌙 Dark Mode")
             self.dark_mode = False
+
+        self._apply_info_style()
     def open_analysis(self):
         self.analysis_window = DataAnalysisWindow()
         self.analysis_window.show()
@@ -1513,7 +1494,7 @@ class FantasyCricket(QMainWindow):
 if __name__ == "__main__":
 
     app = QApplication(sys.argv)
-    app.setWindowIcon(QIcon("icon.ico"))
+    app.setWindowIcon(QIcon(resource_path("icon.ico")))
 
     # Create Splash Screen
     pixmap = QPixmap(600, 300)

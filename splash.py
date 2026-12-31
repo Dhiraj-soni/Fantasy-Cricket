@@ -7,10 +7,12 @@ from PyQt5.QtWidgets import (
     QWidget,
     QLabel,
     QVBoxLayout,
-    QProgressBar
+    QProgressBar,
+    QMessageBox,
 )
 
 from login import LoginWindow
+from utils import resource_path
 
 
 class SplashScreen(QWidget):
@@ -20,10 +22,12 @@ class SplashScreen(QWidget):
 
         self.setWindowTitle("Fantasy Cricket")
         self.setFixedSize(500, 320)
-        self.move(
-            QApplication.desktop().screen().rect().center()
-            - self.rect().center()
-        )
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            self.move(
+                screen.availableGeometry().center()
+                - self.rect().center()
+            )
 
         self.setWindowFlags(Qt.FramelessWindowHint)
         self.setStyleSheet("""
@@ -39,7 +43,7 @@ class SplashScreen(QWidget):
         # Logo
         logo = QLabel()
 
-        pixmap = QPixmap("icon.ico")
+        pixmap = QPixmap(resource_path("icon.ico"))
 
         if not pixmap.isNull():
             logo.setPixmap(
@@ -140,5 +144,5 @@ if __name__ == "__main__":
     try:
         sys.exit(app.exec())
     except Exception as e:
-        print(e)
-        input("Press Enter...")
+        QMessageBox.critical(None, "Startup Error", str(e))
+        sys.exit(1)

@@ -1,5 +1,8 @@
+import hashlib
+import hmac
+import os
 import sys
-from PyQt5.QtCore import Qt,  QSettings
+from PyQt5.QtCore import Qt, QSettings
 from PyQt5.QtGui import QFont, QIcon
 from PyQt5.QtWidgets import (
     QApplication,
@@ -12,6 +15,21 @@ from PyQt5.QtWidgets import (
 )
 
 from main import FantasyCricket
+from utils import resource_path
+
+_AUTH_SALT = b"FantasyCricket_v1_salt"
+_DEFAULT_USER = "admin"
+# PBKDF2-HMAC-SHA256 hash of default password; override via FC_ADMIN_PASSWORD env var.
+_DEFAULT_PASSWORD_HASH = "2f274f4031c0b47bdccd489e9b2b314285ab90c894e717fa66fd11f1d2b52eed"
+
+
+def _hash_password(password: str) -> str:
+    return hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        _AUTH_SALT,
+        100_000,
+    ).hex()
 
 
 class LoginWindow(QWidget):
@@ -22,7 +40,7 @@ class LoginWindow(QWidget):
 
         self.setWindowTitle("Fantasy Cricket Login")
         self.setGeometry(500, 200, 450, 330)
-        self.setWindowIcon(QIcon("icon.ico"))
+        self.setWindowIcon(QIcon(resource_path("icon.ico")))
 
         # Background
         self.setStyleSheet("""
@@ -38,7 +56,7 @@ class LoginWindow(QWidget):
         title.setAlignment(Qt.AlignCenter)
 
         subtitle = QLabel("Team Builder Login", self)
-        subtitle.setGeometry(90, 55, 280, 25)
+        subtitle.setGeometry(90, 55, 280, 32)
         subtitle.setFont(QFont("Segoe UI", 10))
         subtitle.setAlignment(Qt.AlignCenter)
 
@@ -109,6 +127,7 @@ class LoginWindow(QWidget):
         """)
 
         self.btnLogin.clicked.connect(self.check_login)
+        self.txtPass.returnPressed.connect(self.check_login)
         saved_user = self.settings.value("username", "")
         remember = self.settings.value("remember", "false")
 
@@ -135,7 +154,17 @@ class LoginWindow(QWidget):
         username = self.txtUser.text().strip()
         password = self.txtPass.text().strip()
 
-        if username == "admin" and password == "admin123":
+        expected_user = os.getenv("FC_ADMIN_USER", _DEFAULT_USER)
+        env_password = os.getenv("FC_ADMIN_PASSWORD")
+        expected_hash = (
+            _hash_password(env_password)
+            if env_password is not None
+            else _DEFAULT_PASSWORD_HASH
+        )
+
+        if hmac.compare_digest(username, expected_user) and hmac.compare_digest(
+            _hash_password(password), expected_hash
+        ):
 
             QMessageBox.information(
                 self,

@@ -1,27 +1,25 @@
-import os
 import sqlite3
 from statistics import mean, median
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QFont
+from PyQt5.QtGui import QFont, QIcon
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
 from PyQt5.QtWidgets import (
     QApplication,
     QWidget,
-    QMainWindow,
     QLabel,
     QPushButton,
     QVBoxLayout,
     QHBoxLayout,
-    QGridLayout,
-    QFrame,
     QTableWidget,
     QTableWidgetItem,
     QHeaderView,
     QComboBox,
     QMessageBox,
 )
+
+from utils import get_database_path, resource_path
 
 
 class DataAnalysisWindow(QWidget):
@@ -33,8 +31,10 @@ class DataAnalysisWindow(QWidget):
         # Database
         # -----------------------------------------
 
-        BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-        DB_PATH = os.path.join(BASE_DIR, "cricket.db")
+        self.conn = None
+        self.cursor = None
+
+        DB_PATH = get_database_path()
 
         try:
             self.conn = sqlite3.connect(DB_PATH)
@@ -53,7 +53,8 @@ class DataAnalysisWindow(QWidget):
         # -----------------------------------------
 
         self.setWindowTitle("Fantasy Cricket - Data Analysis")
-        self.setGeometry(250, 100, 1100, 700)
+        self.setWindowIcon(QIcon(resource_path("icon.ico")))
+        self.setGeometry(180, 40, 1120, 860)
 
         # -----------------------------------------
         # Main Layout
@@ -70,8 +71,6 @@ class DataAnalysisWindow(QWidget):
         self.total_runs = 0
         self.average_runs = 0
         self.total_wickets = 0
-        self.top_runs = None
-        self.top_wickets = None
 
         # -----------------------------------------
         # Create UI FIRST
@@ -226,20 +225,24 @@ class DataAnalysisWindow(QWidget):
 
         self.table = QTableWidget()
 
+        self.table.setMinimumHeight(180)
         self.table.setAlternatingRowColors(True)
+        self.table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.table.setSelectionBehavior(QTableWidget.SelectRows)
 
         self.table.horizontalHeader().setSectionResizeMode(
             QHeaderView.Stretch
         )
 
-        self.main_layout.addWidget(self.table)
+        self.main_layout.addWidget(self.table, stretch=1)
         # =========================================
         # Performance Chart
         # =========================================
 
-        self.chart = FigureCanvas(Figure(figsize=(8, 3)))
+        self.chart = FigureCanvas(Figure(figsize=(8, 3.4)))
+        self.chart.setMinimumHeight(290)
 
-        self.main_layout.addWidget(self.chart)
+        self.main_layout.addWidget(self.chart, stretch=2)
 
         self.ax = self.chart.figure.add_subplot(111)
 
@@ -264,43 +267,7 @@ class DataAnalysisWindow(QWidget):
         """)
 
         self.main_layout.addWidget(self.insights)
-   
-    def create_card(self, title, value):
 
-        card = QFrame()
-
-        card.setStyleSheet("""
-            QFrame {
-                background: white;
-                border: 1px solid #DDDDDD;
-                border-radius: 10px;
-            }
-        """)
-
-        layout = QVBoxLayout(card)
-
-        title_label = QLabel(title)
-        title_label.setStyleSheet("""
-            QLabel {
-                font-size: 11pt;
-                color: #666666;
-            }
-        """)
-
-        value_label = QLabel(str(value))
-        value_label.setStyleSheet("""
-            QLabel {
-                font-size: 20pt;
-                font-weight: bold;
-            }
-        """)
-
-        value_label.setAlignment(Qt.AlignCenter)
-
-        layout.addWidget(title_label)
-        layout.addWidget(value_label)
-
-        return card
     # -------------------------------------------------
     # Load analysis
     # -------------------------------------------------
@@ -398,6 +365,10 @@ class DataAnalysisWindow(QWidget):
 
             self.lblWickets.setText(
                 f"Total Wickets\n{total_wickets}"
+            )
+
+            self.lblAverage.setText(
+                f"Average Runs\n{average_runs:.2f}"
             )
 
             self.lblMatches.setText(
@@ -508,13 +479,13 @@ class DataAnalysisWindow(QWidget):
                 )
 
                 # -----------------------------------------
-                # Bowling economy
+                # Bowling economy (bowled is stored in overs)
                 # -----------------------------------------
 
                 bowled = m["bowled"]
 
                 economy = (
-                    (m["givenruns"] / bowled) * 6
+                    m["givenruns"] / bowled
                     if bowled > 0
                     else 0
                 )
@@ -701,7 +672,7 @@ class DataAnalysisWindow(QWidget):
                     "Economy",
                     "Wickets",
                     "Runs Given",
-                    "Balls"
+                    "Overs"
                 ]
 
                 data = [
@@ -837,17 +808,29 @@ class DataAnalysisWindow(QWidget):
             return
 
         top = players[0]
+        bowlers = [p for p in players if p["bowled"] > 0]
+
+        if bowlers:
+            best_eco = min(bowlers, key=lambda p: p["economy"])
+            eco_text = (
+                f"Best economy among displayed bowlers: "
+                f"{best_eco['player']} ({best_eco['economy']:.2f} runs/over)"
+            )
+        else:
+            eco_text = "No bowling overs recorded."
 
         self.insights.setText(
             f"🎯 Top Wicket Taker: {top['player']} "
             f"with {top['wickets']} wickets.\n"
-            f"Best economy among displayed players: "
-            f"{top['economy']:.2f}"
+            f"{eco_text}"
         )
 
     def create_strike_rate_insight(self, players):
 
         if not players:
+            self.insights.setText(
+                "No batting data available."
+            )
             return
 
         top = players[0]
@@ -862,6 +845,9 @@ class DataAnalysisWindow(QWidget):
     def create_economy_insight(self, players):
 
         if not players:
+            self.insights.setText(
+                "No bowling data available."
+            )
             return
 
         top = players[0]
@@ -984,10 +970,10 @@ class DataAnalysisWindow(QWidget):
             )
 
         self.chart.figure.subplots_adjust(
-            left=0.10,
+            left=0.09,
             right=0.98,
-            top=0.88,
-            bottom=0.30
+            top=0.84,
+            bottom=0.26
         )
 
 
@@ -996,10 +982,11 @@ class DataAnalysisWindow(QWidget):
 
     def closeEvent(self, event):
 
-        try:
-            self.conn.close()
-        except Exception:
-            pass
+        if self.conn is not None:
+            try:
+                self.conn.close()
+            except Exception:
+                pass
 
         event.accept()
 if __name__ == "__main__":

@@ -75,6 +75,7 @@ The project demonstrates practical implementation of **Python programming, GUI d
                                    │   Matplotlib     │
                                    │ Charts & Insights│
                                    └──────────────────┘
+```
 
 ## 📂 Project Structure
 
@@ -85,12 +86,23 @@ Fantasy-Cricket/
 ├── login.py             # Login system
 ├── splash.py            # Splash screen and application launcher
 ├── analysis.py          # Data analysis dashboard
+├── utils.py             # Shared resource & database path helpers
+├── Database.py          # SQLite schema creation script
+├── insert_players.py    # Seed script for stats table
+├── insert_match.py      # Seed script for match table
+├── view_players.py      # Inspect stats table rows
+├── view_match.py        # Inspect match table rows
 ├── cricket.db           # SQLite database
 │
 ├── icon/                # Application icons
+├── icon.ico             # Application window/EXE icon
+├── screenshots/         # Application screenshots
 │
 ├── requirements.txt     # Python dependencies
+├── LICENSE              # MIT License
+├── .gitignore           # Git ignore rules
 └── README.md            # Project documentation
+```
 ## 📸 Application Screenshots
 
 ### 🔐 Login Window
